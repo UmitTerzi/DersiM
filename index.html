@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haftalık Ders Programı | Akıllı Okul Asistanı</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+
+        /* PRINT / A4 OPTIMIZATION STYLES */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 5mm;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 10px !important;
+            }
+            #weeklyTableContainer {
+                display: block !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                width: 100% !important;
+                overflow: visible !important;
+            }
+            #weeklyTableContainer table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                min-width: 0 !important;
+            }
+            #weeklyTableContainer th, #weeklyTableContainer td {
+                padding: 3px 2px !important;
+                font-size: 9px !important;
+                word-wrap: break-word !important;
+                white-space: normal !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+            /* Hide non-printable controls */
+            .print\:hidden {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- TOP BAR / HEADER -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Logo & Title -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/30">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">
+                        Dersim
+                    </h1>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Haftalık Ders Programı (Ver. 1.4) </span>
+                </div>
+            </div>
+
+            <!-- Header Right Actions -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <!-- Realtime Live Clock & Countdown -->
+                <div class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium print:hidden">
+                    <i class="fa-regular fa-clock text-sky-500 mr-2"></i>
+                    <span id="liveClock" class="font-mono text-slate-700 dark:text-slate-200">00:00:00</span>
+                    <span class="mx-2 text-slate-300 dark:text-slate-600">|</span>
+                    <span id="liveStatusBadge" class="text-sky-600 dark:text-sky-400">Yükleniyor...</span>
+                </div>
+
+                <!-- Backup Export Button -->
+                <button onclick="exportBackup()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition print:hidden flex items-center space-x-1.5 text-xs font-semibold" title="Program Yedeğini İndir (.json)">
+                    <i class="fa-solid fa-download text-emerald-500"></i>
+                    <span class="hidden md:inline">Yedek İndir</span>
+                </button>
+
+                <!-- Backup Import Button -->
+                <button onclick="document.getElementById('backupFileInput').click()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition print:hidden flex items-center space-x-1.5 text-xs font-semibold" title="Yedek Dosyası Yükle (.json)">
+                    <i class="fa-solid fa-upload text-indigo-500"></i>
+                    <span class="hidden md:inline">Yedek Yükle</span>
+                </button>
+                <input type="file" id="backupFileInput" accept=".json" class="hidden" onchange="importBackup(event)">
+
+                <!-- Print Schedule Button -->
+                <button onclick="window.print()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition print:hidden flex items-center space-x-1.5 text-xs font-semibold" title="Programı Yazdır / PDF Yap">
+                    <i class="fa-solid fa-print text-sky-500"></i>
+                    <span class="hidden sm:inline">Yazdır</span>
+                </button>
+
+                <!-- Notification Toggle -->
+                <button id="notifToggleBtn" onclick="toggleNotifications()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition relative print:hidden" title="Bildirim Sesleri">
+                    <i id="notifIcon" class="fa-solid fa-bell-slash text-amber-500"></i>
+                </button>
+
+                <!-- Dark / Light Theme Toggle -->
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition print:hidden" title="Tema Değiştir">
+                    <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+                    <i class="fa-solid fa-moon inline dark:hidden text-indigo-600"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
+        
+        <!-- CONTROL PANEL: ROLE & FILTER SELECTION -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-700/60 mb-6 transition-all print:mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center print:flex print:items-center print:justify-between">
+                
+                <!-- Role Switcher (Student / Teacher) -->
+                <div class="md:col-span-5 flex bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200 dark:border-slate-800 print:hidden">
+                    <button id="roleStudentBtn" onclick="setRole('student')" class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm">
+                        <i class="fa-solid fa-user-graduate"></i>
+                        <span>Öğrenci Görünümü</span>
+                    </button>
+                    <button id="roleTeacherBtn" onclick="setRole('teacher')" class="flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <span>Öğretmen Görünümü</span>
+                    </button>
+                </div>
+
+                <!-- Profile Selector (Class/Branch or Teacher Name) -->
+                <div class="md:col-span-4 flex items-center space-x-3">
+                    <label id="selectorLabel" for="profileSelect" class="text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        Sınıf Seçin:
+                    </label>
+                    <div class="flex items-center space-x-2 w-full">
+                        <select id="profileSelect" onchange="handleProfileChange()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none transition print:border-none print:bg-transparent print:p-0 print:font-bold print:text-base">
+                            <!-- Options dynamically loaded -->
+                        </select>
+                        <button onclick="openManagementModal()" class="p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-xl transition print:hidden" title="Sınıf & Öğretmen Yönetimi">
+                            <i class="fa-solid fa-gear"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Subject Selector for Teacher View (Only visible in Teacher mode) -->
+                <div id="teacherSubjectContainer" class="hidden md:col-span-3 flex items-center space-x-2 print:hidden">
+                    <label for="teacherSubjectSelect" class="text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        Ders:
+                    </label>
+                    <div class="flex items-center space-x-2 w-full">
+                        <select id="teacherSubjectSelect" onchange="handleTeacherSubjectChange()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:outline-none transition">
+                            <!-- Options dynamically loaded -->
+                        </select>
+                        <button onclick="openSubjectManagementModal()" class="p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-xl transition" title="Ders Adları Yönetimi">
+                            <i class="fa-solid fa-book-bookmark"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DAY TABS -->
+        <div class="flex items-center justify-between overflow-x-auto pb-3 mb-6 no-scrollbar print:hidden">
+            <div class="flex items-center space-x-2">
+                <button onclick="setDay('Pazartesi')" id="dayTab-Pazartesi" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Pazartesi
+                </button>
+                <button onclick="setDay('Salı')" id="dayTab-Salı" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Salı
+                </button>
+                <button onclick="setDay('Çarşamba')" id="dayTab-Çarşamba" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Çarşamba
+                </button>
+                <button onclick="setDay('Perşembe')" id="dayTab-Perşembe" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Perşembe
+                </button>
+                <button onclick="setDay('Cuma')" id="dayTab-Cuma" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Cuma
+                </button>
+                <button onclick="setDay('Cumartesi')" id="dayTab-Cumartesi" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Cumartesi
+                </button>
+                <button onclick="setDay('Pazar')" id="dayTab-Pazar" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Pazar
+                </button>
+                <button onclick="setDay('Hepsi')" id="dayTab-Hepsi" class="day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60">
+                    Tüm Hafta
+                </button>
+            </div>
+
+            <!-- CLEAR DAY BUTTON -->
+            <button id="clearDayBtn" onclick="clearCurrentDay()" class="ml-3 px-3 py-2.5 rounded-xl font-semibold text-xs whitespace-nowrap transition bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 flex items-center space-x-1.5 shadow-sm" title="Seçili günü temizle ve varsayılan 10 boş derse döndür">
+                <i class="fa-solid fa-broom text-rose-500"></i>
+                <span class="hidden sm:inline">Günü Temizle</span>
+            </button>
+        </div>
+
+        <!-- CURRENT STATUS BANNER (Mobile / Dashboard Highlight) -->
+        <div id="statusBanner" class="mb-6 hidden p-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-bell-concierge"></i>
+                </div>
+                <div>
+                    <span class="text-xs uppercase tracking-wider font-semibold opacity-80">Şu Anki Durum</span>
+                    <h3 id="bannerTitle" class="text-lg font-bold">Ders Devam Ediyor: Matematik</h3>
+                    <p id="bannerSub" class="text-xs opacity-90">10-A Sınıfı • Derslik 201 • Bitiş: 10:45</p>
+                </div>
+            </div>
+            <div id="bannerTimer" class="px-3 py-1.5 rounded-lg bg-white/20 backdrop-blur-md text-sm font-mono font-bold whitespace-nowrap">
+                Kalan Süre: 12 dk
+            </div>
+        </div>
+
+        <!-- LESSON CARDS CONTAINER -->
+        <div id="scheduleContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
+            <!-- Dynamic Schedule Cards will be injected here -->
+        </div>
+
+        <!-- WEEKLY MATRIX TABLE (Visible in "Tüm Hafta" mode or Print) -->
+        <div id="weeklyTableContainer" class="hidden overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+            <table class="w-full text-left border-collapse min-w-[750px]">
+                <thead>
+                    <tr id="weeklyTableHeader" class="bg-slate-100 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <!-- Dynamic Header columns: Gün / Saatler -->
+                    </tr>
+                </thead>
+                <tbody id="weeklyTableBody" class="divide-y divide-slate-200 dark:divide-slate-700 text-xs">
+                    <!-- Dynamic Days rows -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-center">
+            <div class="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-400 text-3xl mb-4">
+                <i class="fa-regular fa-calendar-xmark"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-700 dark:text-slate-300">Bu Güne Ait Ders Bulunamadı</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
+                Seçili kriterlere uygun herhangi bir ders kaydı bulunmamaktadır. Başka bir gün veya profil seçebilirsiniz.
+            </p>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+            <p>© 2026 Ders Programı Asistanı • Ümit Terzi</p>
+        </div>
+    </footer>
+
+    <!-- CLASS & TEACHER MANAGEMENT MODAL -->
+    <div id="managementModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+                <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center">
+                    <i class="fa-solid fa-sliders text-sky-500 mr-2"></i> Sınıf ve Öğretmen Yönetimi
+                </h3>
+                <button onclick="closeManagementModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4">
+                <!-- Class Management Section -->
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center">
+                        <i class="fa-solid fa-users text-sky-500 mr-1.5"></i> Sınıflar / Şubeler
+                    </h4>
+                    <div class="flex space-x-2 mb-3">
+                        <input type="text" id="newClassInput" placeholder="Örn: 12-C" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                        <button onclick="addClass()" class="px-3 py-1.5 bg-sky-600 text-white text-xs font-semibold rounded-xl hover:bg-sky-700 transition">Ekle</button>
+                    </div>
+                    <ul id="classListContainer" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        <!-- Dynamic class list -->
+                    </ul>
+                </div>
+
+                <!-- Teacher Management Section -->
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center">
+                        <i class="fa-solid fa-user-tie text-sky-500 mr-1.5"></i> Öğretmenler
+                    </h4>
+                    <div class="flex space-x-2 mb-3">
+                        <input type="text" id="newTeacherInput" placeholder="Örn: Hasan Hoca" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                        <button onclick="addTeacher()" class="px-3 py-1.5 bg-sky-600 text-white text-xs font-semibold rounded-xl hover:bg-sky-700 transition">Ekle</button>
+                    </div>
+                    <ul id="teacherListContainer" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        <!-- Dynamic teacher list -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-4 mt-6 flex items-center justify-end border-t border-slate-100 dark:border-slate-700">
+                <button onclick="closeManagementModal()" class="px-5 py-2 rounded-xl text-sm font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+                    Kapat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBJECT MANAGEMENT MODAL -->
+    <div id="subjectManagementModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+                <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center">
+                    <i class="fa-solid fa-book-open text-sky-500 mr-2"></i> Ders Adları Yönetimi
+                </h3>
+                <button onclick="closeSubjectManagementModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <div class="flex space-x-2 mb-3">
+                    <input type="text" id="newSubjectInput" placeholder="Örn: Biyoloji" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                    <button onclick="addSubjectName()" class="px-3 py-1.5 bg-sky-600 text-white text-xs font-semibold rounded-xl hover:bg-sky-700 transition">Ekle</button>
+                </div>
+                <ul id="subjectListContainer" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    <!-- Dynamic subject list -->
+                </ul>
+            </div>
+
+            <div class="pt-4 mt-4 flex items-center justify-end border-t border-slate-100 dark:border-slate-700">
+                <button onclick="closeSubjectManagementModal()" class="px-5 py-2 rounded-xl text-sm font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+                    Kapat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT LESSON MODAL -->
+    <div id="lessonModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-800 dark:text-slate-100">Yeni Ders Ekle</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="lessonForm" onsubmit="saveLesson(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="lessonId">
+
+                <!-- Subject Select -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ders Adı</label>
+                    <select id="inputSubject" required onchange="handleModalSubjectChange(this)" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                        <!-- Dynamic subject options -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Class/Branch -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Şube / Sınıf</label>
+                        <select id="inputClass" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                        </select>
+                    </div>
+                    <!-- Teacher -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Öğretmen</label>
+                        <select id="inputTeacher" required onchange="handleModalTeacherChange(this)" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Quick Inline Teacher Add Box (Appears when '+ Yeni Öğretmen Ekle...' selected) -->
+                <div id="quickTeacherBox" class="hidden p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 flex items-center space-x-2">
+                    <input type="text" id="quickNewTeacherInput" placeholder="Yeni öğretmen adı (Örn: Ahmet Hoca)" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                    <button type="button" onclick="saveQuickTeacher()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">Ekle Seç</button>
+                    <button type="button" onclick="cancelQuickTeacher()" class="px-2 py-1.5 text-slate-400 hover:text-slate-600 text-xs"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Day -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Gün</label>
+                        <select id="inputDay" onchange="suggestTimesForSelectedDay()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                            <option value="Pazartesi">Pazartesi</option>
+                            <option value="Salı">Salı</option>
+                            <option value="Çarşamba">Çarşamba</option>
+                            <option value="Perşembe">Perşembe</option>
+                            <option value="Cuma">Cuma</option>
+                            <option value="Cumartesi">Cumartesi</option>
+                            <option value="Pazar">Pazar</option>
+                        </select>
+                    </div>
+                    <!-- Room -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Derslik / Mekan</label>
+                        <input type="text" id="inputRoom" placeholder="Örn: Derslik 102, Lab" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Start Time -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Başlama Saati</label>
+                        <input type="time" id="inputStartTime" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                    <!-- End Time -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Bitiş Saati</label>
+                        <input type="time" id="inputEndTime" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100 dark:border-slate-700">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        İptal
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-600/20 transition">
+                        Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST FEEDBACK -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 pointer-events-none">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-sky-400 dark:text-sky-600"></i>
+        <span id="toastMsg" class="text-sm font-medium">İşlem başarıyla tamamlandı.</span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- MASTER TIME SLOTS CONFIGURATION (10 LESSONS + LUNCH BREAK) ---
+        const DEFAULT_SLOTS = [
+            { slotIndex: 1, type: 'lesson', label: '1. Ders', startTime: '08:30', endTime: '09:10' },
+            { slotIndex: 2, type: 'lesson', label: '2. Ders', startTime: '09:20', endTime: '10:00' },
+            { slotIndex: 3, type: 'lesson', label: '3. Ders', startTime: '10:10', endTime: '10:50' },
+            { slotIndex: 4, type: 'lesson', label: '4. Ders', startTime: '11:00', endTime: '11:40' },
+            { slotIndex: 5, type: 'lesson', label: '5. Ders', startTime: '11:50', endTime: '12:30' },
+            { slotIndex: 6, type: 'lesson', label: '6. Ders', startTime: '13:10', endTime: '13:50' },
+            { slotIndex: 7, type: 'lesson', label: '7. Ders', startTime: '14:00', endTime: '14:40' },
+            { slotIndex: 8, type: 'lesson', label: '8. Ders', startTime: '14:50', endTime: '15:30' },
+            { slotIndex: 9, type: 'lesson', label: '9. Ders', startTime: '15:40', endTime: '16:20' },
+            { slotIndex: 10, type: 'lesson', label: '10. Ders', startTime: '16:30', endTime: '17:10' }
+        ];
+
+        function generateDefaultSchedule() {
+            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+            const subjects = ['Matematik', 'Fizik', 'Kimya', 'Edebiyat', 'İngilizce'];
+            const defaultClasses = ['10-A', '9 Moda Tasarım', '9-A'];
+            const defaultTeachers = ['Ümit Hoca', 'Ayşe Hoca', 'Mehmet Hoca'];
+
+            let idCounter = 1;
+            const schedule = [];
+
+            days.slice(0, 5).forEach(day => {
+                DEFAULT_SLOTS.slice(0, 5).forEach((slot, index) => {
+                    schedule.push({
+                        id: (idCounter++).toString(),
+                        slotIndex: slot.slotIndex,
+                        subject: subjects[index % subjects.length],
+                        teacher: defaultTeachers[index % defaultTeachers.length],
+                        className: defaultClasses[index % defaultClasses.length],
+                        room: `Derslik ${101 + (index % 5)}`,
+                        day: day,
+                        startTime: slot.startTime,
+                        endTime: slot.endTime
+                    });
+                });
+            });
+
+            return schedule;
+        }
+
+        // --- STATE MANAGEMENT ---
+        let scheduleData = JSON.parse(localStorage.getItem('school_schedule_data')) || generateDefaultSchedule();
+        let classList = JSON.parse(localStorage.getItem('school_class_list')) || ['10-A', '10-B', '9 Moda Tasarım', '9-A', '11-A'];
+        let teacherList = JSON.parse(localStorage.getItem('school_teacher_list')) || ['Ümit Hoca', 'Ayşe Hoca', 'Mehmet Hoca', 'Ali Hoca', 'Zeynep Hoca'];
+        let subjectNameList = JSON.parse(localStorage.getItem('school_subject_list')) || ['Matematik', 'Fizik', 'Kimya', 'Edebiyat', 'İngilizce', 'Tarih', 'Biyoloji', 'Coğrafya', 'Beden Eğitimi', 'Müzik', 'Din Kültürü ve Ahlak Bilgisi'];
+
+        let currentRole = localStorage.getItem('school_schedule_role') || 'student'; 
+        let currentSelectedDay = 'Bugün';
+
+        let selectedStudentProfile = localStorage.getItem('stored_student_profile') || classList[0] || '10-A';
+        let selectedTeacherProfile = localStorage.getItem('stored_teacher_profile') || teacherList[0] || 'Ümit Hoca';
+        let selectedTeacherSubject = localStorage.getItem('stored_teacher_subject') || subjectNameList[0] || 'Matematik';
+
+        let notificationsEnabled = false;
+        let notifiedEvents = new Set();
+        let draggedLessonId = null;
+        let disabledSlots = JSON.parse(localStorage.getItem('school_disabled_slots')) || {}; 
+        let customSlotTimes = JSON.parse(localStorage.getItem('school_custom_slot_times')) || {}; 
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            initTheme();
+            setRole(currentRole, false);
+            startLiveClock();
+            checkNotificationPermission();
+        };
+
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        }
+
+        // --- ROLE SWITCHING & PROFILES MEMORY ---
+        function setRole(role, triggerRender = true) {
+            currentRole = role;
+            localStorage.setItem('school_schedule_role', role);
+
+            const studentBtn = document.getElementById('roleStudentBtn');
+            const teacherBtn = document.getElementById('roleTeacherBtn');
+            const selectorLabel = document.getElementById('selectorLabel');
+            const teacherSubjectContainer = document.getElementById('teacherSubjectContainer');
+
+            if (role === 'student') {
+                studentBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm";
+                teacherBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200";
+                selectorLabel.innerHTML = '<i class="fa-solid fa-users text-sky-500 mr-1.5"></i> Sınıf Seçin:';
+                teacherSubjectContainer.classList.add('hidden');
+            } else {
+                teacherBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm";
+                studentBtn.className = "flex-1 py-2.5 px-4 rounded-lg font-semibold text-sm transition flex items-center justify-center space-x-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200";
+                selectorLabel.innerHTML = '<i class="fa-solid fa-user-tie text-sky-500 mr-1.5"></i> Öğretmen Seçin:';
+                teacherSubjectContainer.classList.remove('hidden');
+                populateTeacherSubjectDropdown();
+            }
+
+            populateProfileDropdown();
+            if (triggerRender) renderSchedule();
+        }
+
+        function populateTeacherSubjectDropdown() {
+            const select = document.getElementById('teacherSubjectSelect');
+            select.innerHTML = '';
+
+            subjectNameList.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                opt.textContent = sub;
+                select.appendChild(opt);
+            });
+
+            if (subjectNameList.includes(selectedTeacherSubject)) {
+                select.value = selectedTeacherSubject;
+            } else if (subjectNameList.length > 0) {
+                select.value = subjectNameList[0];
+                handleTeacherSubjectChange();
+            }
+        }
+
+        function handleTeacherSubjectChange() {
+            const select = document.getElementById('teacherSubjectSelect');
+            selectedTeacherSubject = select.value;
+            localStorage.setItem('stored_teacher_subject', selectedTeacherSubject);
+            renderSchedule();
+        }
+
+        function populateProfileDropdown() {
+            const select = document.getElementById('profileSelect');
+            select.innerHTML = '';
+
+            let options = [];
+            let currentSaved = '';
+
+            if (currentRole === 'student') {
+                options = classList;
+                currentSaved = selectedStudentProfile;
+            } else {
+                options = teacherList;
+                currentSaved = selectedTeacherProfile;
+            }
+
+            options.forEach(optVal => {
+                const opt = document.createElement('option');
+                opt.value = optVal;
+                opt.textContent = optVal;
+                select.appendChild(opt);
+            });
+
+            if (options.includes(currentSaved)) {
+                select.value = currentSaved;
+            } else if (options.length > 0) {
+                select.value = options[0];
+                handleProfileChange();
+            }
+        }
+
+        function handleProfileChange() {
+            const select = document.getElementById('profileSelect');
+            const val = select.value;
+
+            if (currentRole === 'student') {
+                selectedStudentProfile = val;
+                localStorage.setItem('stored_student_profile', val);
+            } else {
+                selectedTeacherProfile = val;
+                localStorage.setItem('stored_teacher_profile', val);
+            }
+
+            renderSchedule();
+        }
+
+        // --- SUBJECT NAME MANAGEMENT ---
+        function openSubjectManagementModal() {
+            renderSubjectNameList();
+            document.getElementById('subjectManagementModal').classList.remove('hidden');
+        }
+
+        function closeSubjectManagementModal() {
+            document.getElementById('subjectManagementModal').classList.add('hidden');
+        }
+
+        function renderSubjectNameList() {
+            const container = document.getElementById('subjectListContainer');
+            container.innerHTML = '';
+
+            subjectNameList.forEach(sub => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs";
+                li.innerHTML = `
+                    <span class="font-medium text-slate-700 dark:text-slate-200">${sub}</span>
+                    <button onclick="removeSubjectName('${sub}')" class="text-rose-500 hover:text-rose-700 p-1" title="Sil">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function addSubjectName() {
+            const input = document.getElementById('newSubjectInput');
+            const val = input.value.trim();
+            if (val && !subjectNameList.includes(val)) {
+                subjectNameList.push(val);
+                localStorage.setItem('school_subject_list', JSON.stringify(subjectNameList));
+                input.value = '';
+                renderSubjectNameList();
+                populateTeacherSubjectDropdown();
+                showToast(`"${val}" ders adı eklendi.`);
+            }
+        }
+
+        function removeSubjectName(val) {
+            subjectNameList = subjectNameList.filter(s => s !== val);
+            localStorage.setItem('school_subject_list', JSON.stringify(subjectNameList));
+            renderSubjectNameList();
+            populateTeacherSubjectDropdown();
+            renderSchedule();
+            showToast(`"${val}" ders adı silindi.`);
+        }
+
+        // --- CLASS & TEACHER MANAGEMENT LOGIC ---
+        function openManagementModal() {
+            renderManagementLists();
+            document.getElementById('managementModal').classList.remove('hidden');
+        }
+
+        function closeManagementModal() {
+            document.getElementById('managementModal').classList.add('hidden');
+        }
+
+        function renderManagementLists() {
+            const classContainer = document.getElementById('classListContainer');
+            const teacherContainer = document.getElementById('teacherListContainer');
+
+            classContainer.innerHTML = '';
+            teacherContainer.innerHTML = '';
+
+            classList.forEach(cls => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs";
+                li.innerHTML = `
+                    <span class="font-medium text-slate-700 dark:text-slate-200">${cls}</span>
+                    <button onclick="removeClass('${cls}')" class="text-rose-500 hover:text-rose-700 p-1" title="Sil">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                classContainer.appendChild(li);
+            });
+
+            teacherList.forEach(t => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs";
+                li.innerHTML = `
+                    <span class="font-medium text-slate-700 dark:text-slate-200">${t}</span>
+                    <button onclick="removeTeacher('${t}')" class="text-rose-500 hover:text-rose-700 p-1" title="Sil">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                teacherContainer.appendChild(li);
+            });
+        }
+
+        function addClass() {
+            const input = document.getElementById('newClassInput');
+            const val = input.value.trim();
+            if (val && !classList.includes(val)) {
+                classList.push(val);
+                localStorage.setItem('school_class_list', JSON.stringify(classList));
+                input.value = '';
+                renderManagementLists();
+                populateProfileDropdown();
+                showToast(`"${val}" sınıfı eklendi.`);
+            }
+        }
+
+        function addTeacher() {
+            const input = document.getElementById('newTeacherInput');
+            const val = input.value.trim();
+            if (val && !teacherList.includes(val)) {
+                teacherList.push(val);
+                localStorage.setItem('school_teacher_list', JSON.stringify(teacherList));
+                input.value = '';
+                renderManagementLists();
+                populateProfileDropdown();
+                showToast(`"${val}" öğretmeni eklendi.`);
+            }
+        }
+
+        function removeClass(val) {
+            classList = classList.filter(c => c !== val);
+            localStorage.setItem('school_class_list', JSON.stringify(classList));
+            renderManagementLists();
+            populateProfileDropdown();
+            renderSchedule();
+            showToast(`"${val}" sınıfı silindi.`);
+        }
+
+        function removeTeacher(val) {
+            teacherList = teacherList.filter(t => t !== val);
+            localStorage.setItem('school_teacher_list', JSON.stringify(teacherList));
+            renderManagementLists();
+            populateProfileDropdown();
+            renderSchedule();
+            showToast(`"${val}" öğretmen silindi.`);
+        }
+
+        function setDay(day) {
+            currentSelectedDay = day;
+            document.querySelectorAll('.day-tab').forEach(tab => {
+                tab.className = "day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700/60";
+            });
+
+            const activeTab = document.getElementById(`dayTab-${day}`);
+            if (activeTab) {
+                activeTab.className = "day-tab px-4 py-2.5 rounded-xl font-medium text-sm whitespace-nowrap transition flex items-center space-x-2 bg-sky-600 text-white shadow-md shadow-sky-600/20";
+            }
+
+            const clearBtn = document.getElementById('clearDayBtn');
+            if (clearBtn) {
+                if (day === 'Hepsi') {
+                    clearBtn.classList.add('hidden');
+                } else {
+                    clearBtn.classList.remove('hidden');
+                }
+            }
+
+            renderSchedule();
+        }
+
+        function clearCurrentDay() {
+            const targetDay = currentSelectedDay === 'Bugün' ? getActualTurkishDay() : currentSelectedDay;
+            if (targetDay === 'Hepsi') return;
+
+            const currentProfile = currentRole === 'student' ? selectedStudentProfile : selectedTeacherProfile;
+            const profileLabel = currentRole === 'student' ? 'sınıfı' : 'öğretmeni';
+
+            if (confirm(`${targetDay} gününün (${currentProfile} ${profileLabel}) tüm ders kayıtları temizlenecektir. Emin misiniz?`)) {
+                scheduleData = scheduleData.filter(item => {
+                    const matchesProfile = currentRole === 'student' ? item.className === currentProfile : item.teacher === currentProfile;
+                    const matchesDay = item.day === targetDay;
+                    return !(matchesProfile && matchesDay);
+                });
+                saveToLocalStorage();
+
+                if (disabledSlots[targetDay]) {
+                    delete disabledSlots[targetDay];
+                    localStorage.setItem('school_disabled_slots', JSON.stringify(disabledSlots));
+                }
+
+                Object.keys(customSlotTimes).forEach(key => {
+                    if (key.startsWith(`${targetDay}_`)) {
+                        delete customSlotTimes[key];
+                    }
+                });
+                localStorage.setItem('school_custom_slot_times', JSON.stringify(customSlotTimes));
+
+                renderSchedule();
+                showToast(`${targetDay} günü başarıyla temizlendi, 10 boş ders kutusuna sıfırlandı.`);
+            }
+        }
+
+        // --- RENDER SCHEDULE ---
+        function renderSchedule() {
+            const currentProfile = currentRole === 'student' ? selectedStudentProfile : selectedTeacherProfile;
+            const container = document.getElementById('scheduleContainer');
+            const weeklyTableContainer = document.getElementById('weeklyTableContainer');
+            const emptyState = document.getElementById('emptyState');
+            container.innerHTML = '';
+
+            const targetDay = currentSelectedDay === 'Bugün' ? getActualTurkishDay() : currentSelectedDay;
+
+            let filtered = scheduleData.filter(item => {
+                const matchesProfile = currentRole === 'student' ? item.className === currentProfile : item.teacher === currentProfile;
+                const matchesDay = currentSelectedDay === 'Hepsi' ? true : item.day === targetDay;
+                return matchesProfile && matchesDay;
+            });
+
+            if (currentSelectedDay === 'Hepsi') {
+                container.classList.add('hidden');
+                weeklyTableContainer.classList.remove('hidden');
+
+                if (filtered.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    emptyState.classList.add('flex');
+                    weeklyTableContainer.classList.add('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    emptyState.classList.remove('flex');
+                    renderWeeklyMatrixTable(filtered);
+                }
+                return;
+            }
+
+            weeklyTableContainer.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            let maxSlotInUse = 10;
+            filtered.forEach(l => {
+                const sIdx = l.slotIndex || getApproxSlotIndex(l.startTime);
+                if (sIdx > maxSlotInUse) maxSlotInUse = sIdx;
+            });
+
+            for (let slotIdx = 1; slotIdx <= maxSlotInUse; slotIdx++) {
+                const lesson = filtered.find(l => (l.slotIndex || getApproxSlotIndex(l.startTime)) === slotIdx);
+
+                if (!lesson && disabledSlots[targetDay] && disabledSlots[targetDay].includes(slotIdx)) {
+                    continue;
+                }
+
+                if (lesson) {
+                    renderSingleCard(lesson, container);
+                } else {
+                    const times = getSlotTimesForDay(targetDay, slotIdx);
+                    const placeholderHTML = `
+                        <div ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${targetDay}', ${slotIdx}, '${times.startTime}', '${times.endTime}')" 
+                             class="rounded-lg p-2.5 bg-slate-100/60 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 flex flex-col justify-between text-xs min-w-0 min-h-[95px] hover:border-sky-500 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 transition cursor-pointer group relative">
+                            <div class="flex items-center justify-between mb-1">
+                                <button onclick="editSlotTimeDirectly('${targetDay}', ${slotIdx}, '${times.startTime}', '${times.endTime}')" class="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-700 px-1.5 py-0.5 rounded shadow-sm border border-slate-200 dark:border-slate-600 hover:text-sky-600 hover:border-sky-400 transition" title="Saati Düzenle">
+                                    <span class="text-sky-600 dark:text-sky-400 font-bold">${slotIdx}. Ders</span> • ${times.startTime}-${times.endTime} <i class="fa-regular fa-clock text-[9px] ml-0.5"></i>
+                                </button>
+                                <div class="flex items-center space-x-1">
+                                    <span class="text-[9px] font-medium text-slate-400 dark:text-slate-500 group-hover:text-sky-600 dark:group-hover:text-sky-400">Boş Yer</span>
+                                    <button onclick="removeSlotPlaceholder('${targetDay}', ${slotIdx})" class="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Bu Ders Yer Tutucusunu Sil">
+                                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div onclick="openAddModalForSlot('${targetDay}', ${slotIdx}, '${times.startTime}', '${times.endTime}')" class="flex-grow flex flex-col items-center justify-center py-2 text-slate-400 dark:text-slate-500 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">
+                                <i class="fa-solid fa-square-plus text-base mb-1"></i>
+                                <span class="text-[11px] font-semibold">${slotIdx}. Ders Ekle</span>
+                            </div>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', placeholderHTML);
+                }
+            }
+
+            let activeSlots = [];
+            for (let i = 1; i <= maxSlotInUse; i++) {
+                const lesson = filtered.find(l => (l.slotIndex || getApproxSlotIndex(l.startTime)) === i);
+                const isDisabled = disabledSlots[targetDay] && disabledSlots[targetDay].includes(i);
+                if (lesson || !isDisabled) {
+                    activeSlots.push(i);
+                }
+            }
+
+            let nextSlotIdx = activeSlots.length > 0 ? Math.max(...activeSlots) + 1 : 1;
+            const nextTimes = getSlotTimesForDay(targetDay, nextSlotIdx);
+            const addNewSlotHTML = `
+                <div onclick="openAddModalForSlot('${targetDay}', ${nextSlotIdx}, '${nextTimes.startTime}', '${nextTimes.endTime}')"
+                     class="rounded-lg p-2.5 bg-gradient-to-br from-sky-50/80 to-indigo-50/80 dark:from-slate-800/80 dark:to-slate-800/40 border-2 border-dashed border-sky-400/60 dark:border-sky-500/40 flex flex-col items-center justify-center text-xs min-w-0 min-h-[95px] hover:scale-[1.02] hover:border-sky-500 hover:shadow-md transition cursor-pointer group text-center">
+                    <div class="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center mb-1.5 group-hover:bg-sky-600 shadow-sm transition">
+                        <i class="fa-solid fa-plus text-sm"></i>
+                    </div>
+                    <span class="font-bold text-sky-700 dark:text-sky-400 text-xs">${nextSlotIdx}. Ders Ekle</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">${nextTimes.startTime} - ${nextTimes.endTime}</span>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', addNewSlotHTML);
+        }
+
+        // --- WEEKLY MATRIX TABLE RENDERER ---
+        function renderWeeklyMatrixTable(filteredSchedule) {
+            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+            const headerRow = document.getElementById('weeklyTableHeader');
+            const tbody = document.getElementById('weeklyTableBody');
+
+            headerRow.innerHTML = '';
+            tbody.innerHTML = '';
+
+            let maxSlot = 10;
+            filteredSchedule.forEach(l => {
+                const sIdx = l.slotIndex || getApproxSlotIndex(l.startTime);
+                if (sIdx > maxSlot) maxSlot = sIdx;
+            });
+
+            let thHTML = `<th class="p-2.5 border-r border-slate-200 dark:border-slate-700 bg-slate-200/60 dark:bg-slate-900 text-center w-24">Gün / Ders</th>`;
+            for (let i = 1; i <= maxSlot; i++) {
+                const t = calculateSlotTimes(i);
+                thHTML += `
+                    <th class="p-2 border-r border-slate-200 dark:border-slate-700 text-center min-w-[90px]">
+                        <div class="text-sky-600 dark:text-sky-400 font-bold">${i}. Ders</div>
+                        <div class="text-[9px] font-mono font-normal opacity-80">${t.startTime}-${t.endTime}</div>
+                    </th>
+                `;
+            }
+            headerRow.innerHTML = thHTML;
+
+            days.forEach(day => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition";
+
+                let rowHTML = `
+                    <td class="p-2 font-bold text-slate-700 dark:text-slate-200 bg-slate-100/50 dark:bg-slate-900/50 border-r border-slate-200 dark:border-slate-700 text-center text-[11px]">
+                        ${day}
+                    </td>
+                `;
+
+                for (let slotIdx = 1; slotIdx <= maxSlot; slotIdx++) {
+                    const lesson = filteredSchedule.find(l => l.day === day && (l.slotIndex || getApproxSlotIndex(l.startTime)) === slotIdx);
+
+                    if (lesson) {
+                        const subInfo = currentRole === 'student' ? lesson.teacher : `Şube: ${lesson.className}`;
+                        rowHTML += `
+                            <td class="p-1 border-r border-slate-200 dark:border-slate-700 text-center align-top bg-sky-50/30 dark:bg-sky-950/20">
+                                <div class="font-bold text-slate-800 dark:text-slate-100 text-[11px] leading-tight break-words whitespace-normal" title="${lesson.subject}">${lesson.subject}</div>
+                                <div class="text-[9.5px] text-slate-500 dark:text-slate-400 break-words whitespace-normal mt-0.5">${subInfo}</div>
+                                <div class="text-[9px] text-slate-400 dark:text-slate-500 truncate">${lesson.room || '-'}</div>
+                            </td>
+                        `;
+                    } else {
+                        rowHTML += `
+                            <td class="p-1 border-r border-slate-200 dark:border-slate-700 text-center text-slate-300 dark:text-slate-600 text-[10px]">
+                                -
+                            </td>
+                        `;
+                    }
+                }
+                tr.innerHTML = rowHTML;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getSlotTimesForDay(day, slotIndex) {
+            const customKey = `${day}_${slotIndex}`;
+            if (customSlotTimes[customKey]) {
+                return customSlotTimes[customKey];
+            }
+            return calculateSlotTimes(slotIndex);
+        }
+
+        function removeSlotPlaceholder(day, slotIndex) {
+            if (!disabledSlots[day]) disabledSlots[day] = [];
+            if (!disabledSlots[day].includes(slotIndex)) {
+                disabledSlots[day].push(slotIndex);
+                localStorage.setItem('school_disabled_slots', JSON.stringify(disabledSlots));
+                renderSchedule();
+                showToast(`${day} günü ${slotIndex}. ders yer tutucusu silindi.`);
+            }
+        }
+
+        function editSlotTimeDirectly(day, slotIndex, currentStart, currentEnd) {
+            const newStart = prompt(`${day} günü ${slotIndex}. Ders için Başlama Saati (HH:MM):`, currentStart);
+            if (newStart === null) return;
+            const newEnd = prompt(`${day} günü ${slotIndex}. Ders için Bitiş Saati (HH:MM):`, currentEnd);
+            if (newEnd === null) return;
+
+            if (newStart && newEnd) {
+                const customKey = `${day}_${slotIndex}`;
+                customSlotTimes[customKey] = { startTime: newStart.trim(), endTime: newEnd.trim() };
+                localStorage.setItem('school_custom_slot_times', JSON.stringify(customSlotTimes));
+                renderSchedule();
+                showToast(`${slotIndex}. ders saati ${newStart} - ${newEnd} olarak güncellendi.`);
+            }
+        }
+
+        function calculateSlotTimes(slotIndex) {
+            const knownSlot = DEFAULT_SLOTS.find(s => s.slotIndex === slotIndex);
+            if (knownSlot) {
+                return { startTime: knownSlot.startTime, endTime: knownSlot.endTime };
+            }
+            const baseStartMinutes = 8 * 60 + 30; 
+            const slotStartMins = baseStartMinutes + (slotIndex - 1) * 50;
+            const slotEndMins = slotStartMins + 40;
+
+            const formatTime = (mins) => {
+                const h = Math.floor(mins / 60) % 24;
+                const m = mins % 60;
+                return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+            };
+
+            return {
+                startTime: formatTime(slotStartMins),
+                endTime: formatTime(slotEndMins)
+            };
+        }
+
+        function getActualTurkishDay() {
+            const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+            return days[new Date().getDay()];
+        }
+
+        function getApproxSlotIndex(startTime) {
+            const found = DEFAULT_SLOTS.find(s => s.startTime === startTime);
+            return found ? found.slotIndex : 1;
+        }
+
+        function renderSingleCard(lesson, container, slotInfo = null) {
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const todayName = getActualTurkishDay();
+
+            const [sHours, sMins] = lesson.startTime.split(':').map(Number);
+            const [eHours, eMins] = lesson.endTime.split(':').map(Number);
+            const startTotal = sHours * 60 + sMins;
+            const endTotal = eHours * 60 + eMins;
+
+            let statusBadge = '';
+            let cardBorder = 'border-slate-200 dark:border-slate-700/60';
+            let cardBg = 'bg-white dark:bg-slate-800';
+
+            if (lesson.day === todayName) {
+                if (currentMinutes >= startTotal && currentMinutes <= endTotal) {
+                    statusBadge = `<span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 animate-pulse">
+                                        <span class="w-1 h-1 rounded-full bg-emerald-500 mr-1"></span> Devam
+                                   </span>`;
+                    cardBorder = 'border-emerald-500 dark:border-emerald-500 ring-1 ring-emerald-500';
+                    cardBg = 'bg-emerald-50/30 dark:bg-emerald-950/20';
+                } else if (currentMinutes < startTotal && (startTotal - currentMinutes) <= 30) {
+                    statusBadge = `<span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                                        Yaklaşan
+                                   </span>`;
+                } else if (currentMinutes > endTotal) {
+                    statusBadge = `<span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400">
+                                        Bitti
+                                   </span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-medium bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400">
+                                        Sırada
+                                   </span>`;
+                }
+            } else {
+                statusBadge = `<span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-400">
+                                    ${lesson.day}
+                               </span>`;
+            }
+
+            const subDetailText = currentRole === 'student' 
+                ? `<i class="fa-solid fa-chalkboard-user text-slate-400 mr-1 text-[10px]"></i><span class="font-medium truncate">${lesson.teacher}</span>` 
+                : `<i class="fa-solid fa-users text-slate-400 mr-1 text-[10px]"></i><span class="font-medium truncate">Şube: ${lesson.className}</span>`;
+
+            const sIdx = lesson.slotIndex || getApproxSlotIndex(lesson.startTime);
+            const slotLabel = `${sIdx}. Ders`;
+
+            const cardHTML = `
+                <div draggable="true" ondragstart="handleDragStart(event, '${lesson.id}')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDropOnLesson(event, '${lesson.id}')"
+                     class="rounded-lg p-2 ${cardBg} border ${cardBorder} shadow-sm hover:shadow transition duration-200 relative group flex flex-col justify-between text-xs min-w-0 min-h-[90px] cursor-grab active:cursor-grabbing">
+                    <div>
+                        <div class="flex items-center justify-between mb-1 gap-1">
+                            <div class="flex items-center space-x-1 text-slate-700 dark:text-slate-200 font-mono font-semibold text-[10px] bg-slate-100 dark:bg-slate-700/50 px-1.5 py-0.5 rounded">
+                                <i class="fa-solid fa-grip-vertical text-slate-400 mr-0.5"></i>
+                                <span class="text-sky-600 dark:text-sky-400 font-bold">${slotLabel}</span>
+                                <span class="text-slate-300 dark:text-slate-600">•</span>
+                                <span class="whitespace-nowrap">${lesson.startTime}-${lesson.endTime}</span>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <h4 class="text-xs font-bold text-slate-800 dark:text-slate-100 mb-0.5 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition truncate" title="${lesson.subject}">
+                            ${lesson.subject}
+                        </h4>
+
+                        <div class="space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                            <div class="flex items-center truncate">
+                                ${subDetailText}
+                            </div>
+                            <div class="flex items-center truncate">
+                                <i class="fa-solid fa-location-dot text-slate-400 mr-1 text-[10px]"></i>
+                                <span class="truncate">${lesson.room || 'Derslik Yok'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-700/50 flex justify-end space-x-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition">
+                        <button onclick="duplicateLesson('${lesson.id}')" class="p-0.5 rounded text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-[10px] transition" title="Dersi Kopyala">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <button onclick="editLesson('${lesson.id}')" class="p-0.5 rounded text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-[10px] transition" title="Düzenle">
+                            <i class="fa-regular fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteLesson('${lesson.id}')" class="p-0.5 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-[10px] transition" title="Sil">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', cardHTML);
+        }
+
+        // --- DRAG AND DROP HANDLERS ---
+        function handleDragStart(e, id) {
+            draggedLessonId = id;
+            e.dataTransfer.setData('text/plain', id);
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('ring-2', 'ring-sky-500', 'border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('ring-2', 'ring-sky-500', 'border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+        }
+
+        function handleDrop(e, day, targetSlotIndex, targetStartTime, targetEndTime) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('ring-2', 'ring-sky-500', 'border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+
+            const id = draggedLessonId || e.dataTransfer.getData('text/plain');
+            if (!id) return;
+
+            const lessonIndex = scheduleData.findIndex(l => l.id === id);
+            if (lessonIndex > -1) {
+                scheduleData[lessonIndex].day = day;
+                scheduleData[lessonIndex].slotIndex = targetSlotIndex;
+                scheduleData[lessonIndex].startTime = targetStartTime;
+                scheduleData[lessonIndex].endTime = targetEndTime;
+
+                saveToLocalStorage();
+                renderSchedule();
+                showToast("Ders saati başarıyla değiştirildi.");
+            }
+            draggedLessonId = null;
+        }
+
+        function handleDropOnLesson(e, targetLessonId) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('ring-2', 'ring-sky-500', 'border-sky-500', 'bg-sky-50/50', 'dark:bg-sky-950/30');
+
+            const id = draggedLessonId || e.dataTransfer.getData('text/plain');
+            if (!id || id === targetLessonId) return;
+
+            const sourceIndex = scheduleData.findIndex(l => l.id === id);
+            const targetIndex = scheduleData.findIndex(l => l.id === targetLessonId);
+
+            if (sourceIndex > -1 && targetIndex > -1) {
+                const tempSlot = scheduleData[sourceIndex].slotIndex;
+                const tempStart = scheduleData[sourceIndex].startTime;
+                const tempEnd = scheduleData[sourceIndex].endTime;
+
+                scheduleData[sourceIndex].slotIndex = scheduleData[targetIndex].slotIndex;
+                scheduleData[sourceIndex].startTime = scheduleData[targetIndex].startTime;
+                scheduleData[sourceIndex].endTime = scheduleData[targetIndex].endTime;
+
+                scheduleData[targetIndex].slotIndex = tempSlot;
+                scheduleData[targetIndex].startTime = tempStart;
+                scheduleData[targetIndex].endTime = tempEnd;
+
+                saveToLocalStorage();
+                renderSchedule();
+                showToast("Ders yerleri karşılıklı değiştirildi.");
+            }
+            draggedLessonId = null;
+        }
+
+        function openAddModalForSlot(day, slotIndex, startTime, endTime) {
+            openAddModal();
+            document.getElementById('inputDay').value = day;
+            document.getElementById('inputStartTime').value = startTime;
+            document.getElementById('inputEndTime').value = endTime;
+            document.getElementById('lessonForm').dataset.slotIndex = slotIndex;
+        }
+
+        // --- REALTIME CLOCK & NOTIFICATIONS ---
+        function startLiveClock() {
+            updateClockAndStatus();
+            setInterval(updateClockAndStatus, 1000);
+        }
+
+        function updateClockAndStatus() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('liveClock').textContent = timeStr;
+
+            const todayName = getActualTurkishDay();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const currentSeconds = now.getSeconds();
+
+            const currentProfile = currentRole === 'student' ? selectedStudentProfile : selectedTeacherProfile;
+
+            const activeLessons = scheduleData.filter(item => {
+                const matchesProfile = currentRole === 'student' ? item.className === currentProfile : item.teacher === currentProfile;
+                return matchesProfile && item.day === todayName;
+            });
+
+            let currentLesson = null;
+            let nextLesson = null;
+            let minNextDiff = Infinity;
+
+            activeLessons.forEach(lesson => {
+                const [sHours, sMins] = lesson.startTime.split(':').map(Number);
+                const [eHours, eMins] = lesson.endTime.split(':').map(Number);
+                const startTotal = sHours * 60 + sMins;
+                const endTotal = eHours * 60 + eMins;
+
+                if (currentMinutes >= startTotal && currentMinutes < endTotal) {
+                    currentLesson = { ...lesson, endTotal };
+                } else if (currentMinutes < startTotal) {
+                    const diff = startTotal - currentMinutes;
+                    if (diff < minNextDiff) {
+                        minNextDiff = diff;
+                        nextLesson = { ...lesson, startTotal };
+                    }
+                }
+
+                if (currentSeconds === 0) {
+                    if (currentMinutes === startTotal) {
+                        triggerBellNotification(`Ders Başladı!`, `${lesson.subject} dersi başladı. (${lesson.room})`, `start-${lesson.id}`);
+                    } else if (currentMinutes === endTotal) {
+                        triggerBellNotification(`Ders Bitti!`, `${lesson.subject} dersi sona erdi. Teneffüs zamanı!`, `end-${lesson.id}`);
+                    }
+                }
+            });
+
+            const statusBadge = document.getElementById('liveStatusBadge');
+            const statusBanner = document.getElementById('statusBanner');
+
+            if (currentLesson) {
+                const remaining = currentLesson.endTotal - currentMinutes;
+                statusBadge.textContent = `${currentLesson.subject} (${remaining} dk kaldı)`;
+                
+                statusBanner.classList.remove('hidden');
+                statusBanner.classList.add('flex');
+                document.getElementById('bannerTitle').textContent = `Ders Devam Ediyor: ${currentLesson.subject}`;
+                document.getElementById('bannerSub').textContent = `${currentRole === 'student' ? currentLesson.teacher : 'Şube: ' + currentLesson.className} • ${currentLesson.room} • Bitiş: ${currentLesson.endTime}`;
+                document.getElementById('bannerTimer').textContent = `Bitişe: ${remaining} dk`;
+            } else if (nextLesson) {
+                statusBadge.textContent = `Sonraki: ${nextLesson.subject} (${minNextDiff} dk sonra)`;
+                
+                statusBanner.classList.remove('hidden');
+                statusBanner.classList.add('flex');
+                document.getElementById('bannerTitle').textContent = `Sıradaki Ders: ${nextLesson.subject}`;
+                document.getElementById('bannerSub').textContent = `${currentRole === 'student' ? nextLesson.teacher : 'Şube: ' + nextLesson.className} • ${nextLesson.room} • Başlama: ${nextLesson.startTime}`;
+                document.getElementById('bannerTimer').textContent = `Başlamaya: ${minNextDiff} dk`;
+            } else {
+                statusBadge.textContent = `Aktif Ders Yok`;
+                statusBanner.classList.add('hidden');
+                statusBanner.classList.remove('flex');
+            }
+        }
+
+        // --- SOUND & NOTIFICATIONS ---
+        function playChimeSound(type = 'start') {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sine';
+
+                if (type === 'start') {
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.3);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.6);
+                } else {
+                    osc.frequency.setValueAtTime(783.99, now);
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.3);
+                    osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.6);
+                }
+
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 1.2);
+            } catch (e) {
+                console.log('Audio playback error:', e);
+            }
+        }
+
+        function checkNotificationPermission() {
+            if ("Notification" in window && Notification.permission === "granted") {
+                notificationsEnabled = true;
+                updateNotifIcon();
+            }
+        }
+
+        function toggleNotifications() {
+            if (!("Notification" in window)) {
+                showToast("Tarayıcınız bildirim özelliğini desteklemiyor.", "warning");
+                return;
+            }
+
+            if (Notification.permission === "granted") {
+                notificationsEnabled = !notificationsEnabled;
+                showToast(notificationsEnabled ? "Bildirimler açıldı." : "Bildirimler kapatıldı.");
+                updateNotifIcon();
+                if (notificationsEnabled) playChimeSound('start');
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        notificationsEnabled = true;
+                        showToast("Bildirim izni verildi.");
+                        updateNotifIcon();
+                        playChimeSound('start');
+                    }
+                });
+            } else {
+                showToast("Bildirim izni engellenmiş. Tarayıcı ayarlarınızdan izin verin.", "warning");
+            }
+        }
+
+        function updateNotifIcon() {
+            const icon = document.getElementById('notifIcon');
+            if (notificationsEnabled) {
+                icon.className = "fa-solid fa-bell text-emerald-500 animate-bounce";
+            } else {
+                icon.className = "fa-solid fa-bell-slash text-amber-500";
+            }
+        }
+
+        function triggerBellNotification(title, body, eventKey) {
+            if (notifiedEvents.has(eventKey)) return;
+            notifiedEvents.add(eventKey);
+
+            playChimeSound(eventKey.startsWith('start') ? 'start' : 'end');
+            showToast(`${title}: ${body}`);
+
+            if (notificationsEnabled && Notification.permission === "granted") {
+                new Notification(title, {
+                    body: body,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/2991/2991106.png'
+                });
+            }
+        }
+
+        // --- CRUD OPERATIONS & MODAL ---
+        function populateModalDropdowns() {
+            const classSelect = document.getElementById('inputClass');
+            const teacherSelect = document.getElementById('inputTeacher');
+            const subjectSelect = document.getElementById('inputSubject');
+
+            classSelect.innerHTML = '';
+            teacherSelect.innerHTML = '';
+            subjectSelect.innerHTML = '';
+
+            subjectNameList.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                opt.textContent = sub;
+                subjectSelect.appendChild(opt);
+            });
+            const addOpt = document.createElement('option');
+            addOpt.value = "__ADD_NEW__";
+            addOpt.textContent = "+ Yeni Ders Adı Ekle...";
+            addOpt.className = "text-sky-600 font-semibold";
+            subjectSelect.appendChild(addOpt);
+
+            classList.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                classSelect.appendChild(opt);
+            });
+
+            teacherList.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                teacherSelect.appendChild(opt);
+            });
+            const addTeacherOpt = document.createElement('option');
+            addTeacherOpt.value = "__ADD_NEW_TEACHER__";
+            addTeacherOpt.textContent = "+ Yeni Öğretmen Ekle...";
+            addTeacherOpt.className = "text-sky-600 font-semibold";
+            teacherSelect.appendChild(addTeacherOpt);
+
+            if (currentRole === 'teacher' && selectedTeacherSubject && subjectNameList.includes(selectedTeacherSubject)) {
+                subjectSelect.value = selectedTeacherSubject;
+            }
+        }
+
+        function suggestTimesForSelectedDay() {
+            const day = document.getElementById('inputDay').value;
+            const currentProfile = currentRole === 'student' ? selectedStudentProfile : selectedTeacherProfile;
+            
+            const dayLessons = scheduleData.filter(item => item.day === day && (currentRole === 'student' ? item.className === currentProfile : item.teacher === currentProfile));
+            const usedSlots = dayLessons.map(l => l.slotIndex || getApproxSlotIndex(l.startTime));
+            const freeSlot = DEFAULT_SLOTS.find(s => !usedSlots.includes(s.slotIndex));
+
+            if (freeSlot) {
+                document.getElementById('inputStartTime').value = freeSlot.startTime;
+                document.getElementById('inputEndTime').value = freeSlot.endTime;
+                document.getElementById('lessonForm').dataset.slotIndex = freeSlot.slotIndex;
+            }
+        }
+
+        function handleModalSubjectChange(selectElem) {
+            if (selectElem.value === "__ADD_NEW__") {
+                openSubjectManagementModal();
+                if (subjectNameList.length > 0) {
+                    selectElem.value = subjectNameList[0];
+                }
+            }
+        }
+
+        // --- INLINE QUICK TEACHER ADD HANDLERS ---
+        function handleModalTeacherChange(selectElem) {
+            const quickBox = document.getElementById('quickTeacherBox');
+            if (selectElem.value === "__ADD_NEW_TEACHER__") {
+                quickBox.classList.remove('hidden');
+                document.getElementById('quickNewTeacherInput').focus();
+            } else {
+                quickBox.classList.add('hidden');
+            }
+        }
+
+        function saveQuickTeacher() {
+            const input = document.getElementById('quickNewTeacherInput');
+            const val = input.value.trim();
+            if (!val) {
+                showToast("Lütfen geçerli bir öğretmen adı yazın.", "warning");
+                return;
+            }
+
+            if (!teacherList.includes(val)) {
+                teacherList.push(val);
+                localStorage.setItem('school_teacher_list', JSON.stringify(teacherList));
+            }
+
+            // Repopulate teacher select and select the newly added teacher immediately
+            const teacherSelect = document.getElementById('inputTeacher');
+            teacherSelect.innerHTML = '';
+            teacherList.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                teacherSelect.appendChild(opt);
+            });
+            const addTeacherOpt = document.createElement('option');
+            addTeacherOpt.value = "__ADD_NEW_TEACHER__";
+            addTeacherOpt.textContent = "+ Yeni Öğretmen Ekle...";
+            addTeacherOpt.className = "text-sky-600 font-semibold";
+            teacherSelect.appendChild(addTeacherOpt);
+
+            teacherSelect.value = val;
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            input.value = '';
+            showToast(`"${val}" öğretmeni eklendi ve seçildi.`);
+        }
+
+        function cancelQuickTeacher() {
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            const teacherSelect = document.getElementById('inputTeacher');
+            if (teacherList.length > 0) {
+                teacherSelect.value = teacherList[0];
+            }
+        }
+
+        function openAddModal() {
+            populateModalDropdowns();
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            document.getElementById('modalTitle').textContent = "Yeni Ders Ekle";
+            document.getElementById('lessonForm').reset();
+            document.getElementById('lessonId').value = '';
+            document.getElementById('lessonForm').dataset.slotIndex = '';
+
+            if (subjectNameList.length > 0) {
+                document.getElementById('inputSubject').value = (currentRole === 'teacher' && selectedTeacherSubject && subjectNameList.includes(selectedTeacherSubject)) ? selectedTeacherSubject : subjectNameList[0];
+            }
+            
+            if (currentSelectedDay !== 'Bugün' && currentSelectedDay !== 'Hepsi') {
+                document.getElementById('inputDay').value = currentSelectedDay;
+            }
+
+            suggestTimesForSelectedDay();
+
+            document.getElementById('lessonModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            document.getElementById('lessonModal').classList.add('hidden');
+        }
+
+        function saveLesson(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('lessonId').value || Date.now().toString();
+            const subject = document.getElementById('inputSubject').value;
+            if (!subject || subject === "__ADD_NEW__") {
+                showToast("Lütfen geçerli bir ders adı seçin.", "warning");
+                return;
+            }
+            const className = document.getElementById('inputClass').value;
+            const teacher = document.getElementById('inputTeacher').value;
+            if (!teacher || teacher === "__ADD_NEW_TEACHER__") {
+                showToast("Lütfen geçerli bir öğretmen seçin.", "warning");
+                return;
+            }
+            const day = document.getElementById('inputDay').value;
+            const room = document.getElementById('inputRoom').value.trim();
+            const startTime = document.getElementById('inputStartTime').value;
+            const endTime = document.getElementById('inputEndTime').value;
+
+            let slotIndex = parseInt(document.getElementById('lessonForm').dataset.slotIndex) || getApproxSlotIndex(startTime);
+
+            const existingIndex = scheduleData.findIndex(item => item.id === id);
+            const lessonObj = { id, slotIndex, subject, className, teacher, day, room, startTime, endTime };
+
+            if (existingIndex > -1) {
+                lessonObj.slotIndex = scheduleData[existingIndex].slotIndex || slotIndex;
+                scheduleData[existingIndex] = lessonObj;
+                showToast("Ders başarıyla güncellendi.");
+            } else {
+                scheduleData.push(lessonObj);
+                showToast("Yeni ders programa eklendi.");
+            }
+
+            saveToLocalStorage();
+            populateProfileDropdown();
+            renderSchedule();
+            closeModal();
+        }
+
+        function editLesson(id) {
+            populateModalDropdowns();
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            const lesson = scheduleData.find(item => item.id === id);
+            if (!lesson) return;
+
+            document.getElementById('modalTitle').textContent = "Dersi Düzenle";
+            document.getElementById('lessonId').value = lesson.id;
+            document.getElementById('lessonForm').dataset.slotIndex = lesson.slotIndex || getApproxSlotIndex(lesson.startTime);
+            
+            const subjectSelect = document.getElementById('inputSubject');
+            if (lesson.subject && !subjectNameList.includes(lesson.subject)) {
+                const opt = document.createElement('option');
+                opt.value = lesson.subject;
+                opt.textContent = lesson.subject;
+                subjectSelect.insertBefore(opt, subjectSelect.firstChild);
+            }
+            subjectSelect.value = lesson.subject;
+
+            document.getElementById('inputClass').value = lesson.className;
+            document.getElementById('inputTeacher').value = lesson.teacher;
+            document.getElementById('inputDay').value = lesson.day;
+            document.getElementById('inputRoom').value = lesson.room;
+            document.getElementById('inputStartTime').value = lesson.startTime;
+            document.getElementById('inputEndTime').value = lesson.endTime;
+
+            document.getElementById('lessonModal').classList.remove('hidden');
+        }
+
+        function duplicateLesson(id) {
+            populateModalDropdowns();
+            document.getElementById('quickTeacherBox').classList.add('hidden');
+            const lesson = scheduleData.find(item => item.id === id);
+            if (!lesson) return;
+
+            document.getElementById('modalTitle').textContent = "Dersi Kopyala & Yeni Oluştur";
+            document.getElementById('lessonId').value = '';
+            
+            const subjectSelect = document.getElementById('inputSubject');
+            if (lesson.subject && !subjectNameList.includes(lesson.subject)) {
+                const opt = document.createElement('option');
+                opt.value = lesson.subject;
+                opt.textContent = lesson.subject;
+                subjectSelect.insertBefore(opt, subjectSelect.firstChild);
+            }
+            subjectSelect.value = lesson.subject;
+
+            document.getElementById('inputClass').value = lesson.className;
+            document.getElementById('inputTeacher').value = lesson.teacher;
+            document.getElementById('inputDay').value = lesson.day;
+            document.getElementById('inputRoom').value = lesson.room;
+
+            const currentSlotIdx = lesson.slotIndex || getApproxSlotIndex(lesson.startTime);
+            const nextSlotIdx = currentSlotIdx + 1;
+            const nextSlot = DEFAULT_SLOTS.find(s => s.slotIndex === nextSlotIdx);
+
+            if (nextSlot) {
+                document.getElementById('inputStartTime').value = nextSlot.startTime;
+                document.getElementById('inputEndTime').value = nextSlot.endTime;
+                document.getElementById('lessonForm').dataset.slotIndex = nextSlot.slotIndex;
+            } else {
+                document.getElementById('inputStartTime').value = lesson.startTime;
+                document.getElementById('inputEndTime').value = lesson.endTime;
+                document.getElementById('lessonForm').dataset.slotIndex = currentSlotIdx;
+            }
+
+            document.getElementById('lessonModal').classList.remove('hidden');
+            showToast(`${currentSlotIdx}. ders kopyalandı, ${nextSlotIdx}. ders için saatler hazır getirildi.`);
+        }
+
+        function deleteLesson(id) {
+            if (confirm("Bu dersi silmek istediğinize emin misiniz?")) {
+                scheduleData = scheduleData.filter(item => item.id !== id);
+                saveToLocalStorage();
+                renderSchedule();
+                showToast("Ders silindi.");
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('school_schedule_data', JSON.stringify(scheduleData));
+        }
+
+        // --- BACKUP EXPORT & IMPORT LOGIC ---
+        function exportBackup() {
+            const backupData = {
+                version: "1.4",
+                exportDate: new Date().toISOString(),
+                scheduleData: scheduleData,
+                classList: classList,
+                teacherList: teacherList,
+                subjectNameList: subjectNameList,
+                disabledSlots: disabledSlots,
+                customSlotTimes: customSlotTimes
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Dersim_Yedek_${dateStr}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showToast("Tüm program yedeği başarıyla indirildi.");
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+
+                    if (imported.scheduleData && Array.isArray(imported.scheduleData)) {
+                        scheduleData = imported.scheduleData;
+                        localStorage.setItem('school_schedule_data', JSON.stringify(scheduleData));
+                    }
+
+                    if (imported.classList && Array.isArray(imported.classList)) {
+                        classList = imported.classList;
+                        localStorage.setItem('school_class_list', JSON.stringify(classList));
+                    }
+
+                    if (imported.teacherList && Array.isArray(imported.teacherList)) {
+                        teacherList = imported.teacherList;
+                        localStorage.setItem('school_teacher_list', JSON.stringify(teacherList));
+                    }
+
+                    if (imported.subjectNameList && Array.isArray(imported.subjectNameList)) {
+                        subjectNameList = imported.subjectNameList;
+                        localStorage.setItem('school_subject_list', JSON.stringify(subjectNameList));
+                    }
+
+                    if (imported.disabledSlots) {
+                        disabledSlots = imported.disabledSlots;
+                        localStorage.setItem('school_disabled_slots', JSON.stringify(disabledSlots));
+                    }
+
+                    if (imported.customSlotTimes) {
+                        customSlotTimes = imported.customSlotTimes;
+                        localStorage.setItem('school_custom_slot_times', JSON.stringify(customSlotTimes));
+                    }
+
+                    populateProfileDropdown();
+                    renderSchedule();
+                    showToast("Yedek dosyası başarıyla yüklendi ve uygulandı!");
+                } catch (err) {
+                    alert("Geçersiz yedek dosyası formatı!");
+                    console.error("Backup import error:", err);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; 
+        }
+
+        // --- TOAST FEEDBACK ---
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = msg;
+
+            if (type === "warning") {
+                toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400";
+            } else {
+                toastIcon.className = "fa-solid fa-circle-info text-sky-400 dark:text-sky-600";
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
