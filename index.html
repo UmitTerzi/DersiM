@@ -6,12 +6,12 @@
     <title>Haftalık Ders Programı | Akıllı Okul Asistanı</title>
 
     <!-- PWA: yüklenebilir uygulama -->
-    <meta name="description" content="Dersim – haftalık ders programı ve ders saati uyarıları için akıllı okul asistanı.">
+    <meta name="description" content="DersiM – haftalık ders programı ve ders saati uyarıları için akıllı okul asistanı.">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Dersim">
+    <meta name="apple-mobile-web-app-title" content="DersiM">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -108,7 +108,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg leading-none bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">
-                        Dersim
+                        DersiM
                     </h1>
                     <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Haftalık Ders Programı</span>
                 </div>
@@ -144,7 +144,7 @@
                 </button>
 
                 <!-- Install App Button (yalnızca yüklenebilir olduğunda görünür) -->
-                <button id="installBtn" onclick="installApp()" class="hidden p-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white transition print:hidden items-center space-x-1.5 text-xs font-semibold shadow-lg shadow-sky-500/30" title="Dersim'i telefona / bilgisayara uygulama olarak yükle">
+                <button id="installBtn" onclick="installApp()" class="hidden p-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white transition print:hidden items-center space-x-1.5 text-xs font-semibold shadow-lg shadow-sky-500/30" title="DersiM'i telefona / bilgisayara uygulama olarak yükle">
                     <i class="fa-solid fa-mobile-screen-button"></i>
                     <span class="hidden sm:inline">Uygulamayı Yükle</span>
                 </button>
@@ -1722,7 +1722,7 @@
             const dateStr = new Date().toISOString().slice(0, 10);
             
             downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", `Dersim_Yedek_${dateStr}.json`);
+            downloadAnchor.setAttribute("download", `DersiM_Yedek_${dateStr}.json`);
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
             downloadAnchor.remove();
@@ -1833,7 +1833,7 @@
             window.addEventListener('appinstalled', function () {
                 deferredPrompt = null;
                 hideInstallBtn();
-                if (typeof showToast === 'function') showToast('Dersim yüklendi!');
+                if (typeof showToast === 'function') showToast('DersiM yüklendi!');
             });
 
             // iPhone/iPad: otomatik yükleme penceresi yok, yönlendirme göster
