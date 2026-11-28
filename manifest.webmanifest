@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Dersim – Haftalık Ders Programı",
-  "short_name": "Dersim",
+  "name": "DersiM – Haftalık Ders Programı",
+  "short_name": "DersiM",
   "description": "Haftalık ders programı, ders saatleri ve ders başlangıç/bitiş uyarıları için akıllı okul asistanı.",
   "lang": "tr",
   "dir": "ltr",
