@@ -1,8 +1,8 @@
-/* Dersim – Service Worker
+/* DersiM – Service Worker
  * Uygulamayı çevrimdışı çalıştırır ve "Yükle" koşulunu sağlar.
  * Yeni sürüm yayınladığında CACHE_VERSION değerini artır.
  */
-const CACHE_VERSION = 'dersim-v1.5.0';
+const CACHE_VERSION = 'dersiM-v1.5.0';
 
 // Uygulamanın kendi dosyaları (aynı klasörde)
 const CORE_ASSETS = [
