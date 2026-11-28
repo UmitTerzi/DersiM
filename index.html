@@ -2,8 +2,19 @@
 <html lang="tr" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Haftalık Ders Programı | Akıllı Okul Asistanı</title>
+
+    <!-- PWA: yüklenebilir uygulama -->
+    <meta name="description" content="Dersim – haftalık ders programı ve ders saati uyarıları için akıllı okul asistanı.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Dersim">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -99,7 +110,7 @@
                     <h1 class="font-bold text-lg leading-none bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">
                         Dersim
                     </h1>
-                    <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Haftalık Ders Programı (Ver. 1.4) </span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Haftalık Ders Programı (Ver. 1.5) </span>
                 </div>
             </div>
 
@@ -130,6 +141,12 @@
                 <button onclick="window.print()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition print:hidden flex items-center space-x-1.5 text-xs font-semibold" title="Programı Yazdır / PDF Yap">
                     <i class="fa-solid fa-print text-sky-500"></i>
                     <span class="hidden sm:inline">Yazdır</span>
+                </button>
+
+                <!-- Install App Button (yalnızca yüklenebilir olduğunda görünür) -->
+                <button id="installBtn" onclick="installApp()" class="hidden p-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white transition print:hidden items-center space-x-1.5 text-xs font-semibold shadow-lg shadow-sky-500/30" title="Dersim'i telefona / bilgisayara uygulama olarak yükle">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span class="hidden sm:inline">Uygulamayı Yükle</span>
                 </button>
 
                 <!-- Notification Toggle -->
@@ -1402,11 +1419,16 @@
             playChimeSound(eventKey.startsWith('start') ? 'start' : 'end');
             showToast(`${title}: ${body}`);
 
-            if (notificationsEnabled && Notification.permission === "granted") {
-                new Notification(title, {
-                    body: body,
-                    icon: 'https://cdn-icons-png.flaticon.com/512/2991/2991106.png'
-                });
+            if (notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
+                const notifOptions = { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: eventKey };
+                const fallbackNotify = () => { try { new Notification(title, notifOptions); } catch (e) {} };
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistration()
+                        .then(reg => reg ? reg.showNotification(title, notifOptions) : fallbackNotify())
+                        .catch(fallbackNotify);
+                } else {
+                    fallbackNotify();
+                }
             }
         }
 
@@ -1685,7 +1707,7 @@
         // --- BACKUP EXPORT & IMPORT LOGIC ---
         function exportBackup() {
             const backupData = {
-                version: "1.4",
+                version: "1.5",
                 exportDate: new Date().toISOString(),
                 scheduleData: scheduleData,
                 classList: classList,
@@ -1781,6 +1803,64 @@
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 3000);
         }
+    </script>
+    <script>
+        // ===== PWA: service worker, yükleme düğmesi, tema rengi =====
+        (function () {
+            // Service worker kaydı (yalnızca https veya localhost'ta çalışır)
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('sw.js').catch(function (err) {
+                        console.warn('Service worker kaydedilemedi:', err);
+                    });
+                });
+            }
+
+            const installBtn = document.getElementById('installBtn');
+            const isStandalone = () =>
+                window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+            let deferredPrompt = null;
+
+            function showInstallBtn() { installBtn.classList.remove('hidden'); installBtn.classList.add('flex'); }
+            function hideInstallBtn() { installBtn.classList.add('hidden'); installBtn.classList.remove('flex'); }
+
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferredPrompt = e;
+                if (!isStandalone()) showInstallBtn();
+            });
+            window.addEventListener('appinstalled', function () {
+                deferredPrompt = null;
+                hideInstallBtn();
+                if (typeof showToast === 'function') showToast('Dersim yüklendi!');
+            });
+
+            // iPhone/iPad: otomatik yükleme penceresi yok, yönlendirme göster
+            if (isIOS && !isStandalone()) showInstallBtn();
+
+            window.installApp = async function () {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    hideInstallBtn();
+                } else if (isIOS) {
+                    showToast('Safari\'de Paylaş düğmesine dokunup "Ana Ekrana Ekle"yi seçin.');
+                } else {
+                    showToast('Tarayıcı menüsünden (⋮) "Uygulamayı yükle" seçeneğini kullanın.', 'warning');
+                }
+            };
+
+            // Tema değişince tarayıcı çubuğu rengi de değişsin
+            const themeMeta = document.querySelector('meta[name="theme-color"]');
+            function syncThemeColor() {
+                themeMeta.setAttribute('content',
+                    document.documentElement.classList.contains('dark') ? '#0f172a' : '#f8fafc');
+            }
+            new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            syncThemeColor();
+        })();
     </script>
 </body>
 </html>
